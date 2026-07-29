@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+
+}
+
+model User {
+  id_user  String   @id @default(uuid())
+  username String   @unique
+  email    String   @unique
+  password String
+  vaults   Vault[]
+  tags     Tag[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vault {
+  id     String @id @default(uuid())
+  title  String
+  notes  Note[]
+  userId String @map("id_user")
+  user   User   @relation(fields: [userId], references: [id_user])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("vaults")
+}
+
+model Note {
+  id          String @id @default(uuid())
+  title       String
+  description String
+  vaultId     String @map("vault_id")
+  vault       Vault  @relation(fields: [vaultId], references: [id])
+  tags        NoteTag[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notes")
+}
+
+model Tag {
+  id     String @id @default(uuid())
+  name   String @unique
+  userId String @map("id_user")
+  user   User   @relation(fields: [userId], references: [id_user])
+  notes  NoteTag[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tags")
+}
+
+model NoteTag {
+  noteId String @map("note_id")
+  tagId  String @map("tag_id")
+  note   Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@map("notes_tags")
+}

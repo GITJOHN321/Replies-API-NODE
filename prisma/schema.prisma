@@ -3,64 +3,102 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-
+  provider = "mysql"
 }
 
 model User {
-  id_user  String   @id @default(uuid())
-  username String   @unique
-  email    String   @unique
-  password String
-  vaults   Vault[]
-  tags     Tag[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id_user       String   @id @default(uuid())
+  username      String   @unique
+  email         String   @unique
+  password      String
+  status        String   @default("active")
+  type          String   @default("user")
+  configuration String   @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  vaults     Vault[]
+  tags       Tag[]
 }
 
 model Vault {
-  id     String @id @default(uuid())
-  title  String
-  notes  Note[]
-  userId String @map("id_user")
-  user   User   @relation(fields: [userId], references: [id_user])
+  id_vault  String   @id @default(uuid())
+  vaultname String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  userId String @map("id_user")
+  user   User   @relation(fields: [userId], references: [id_user])
+
+  components Component[]
 
   @@map("vaults")
 }
 
-model Note {
-  id          String @id @default(uuid())
-  title       String
-  description String
-  vaultId     String @map("vault_id")
-  vault       Vault  @relation(fields: [vaultId], references: [id])
-  tags        NoteTag[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum ComponentType {
+  NOTE
+  CALENDAR
+  CHECKLIST
+}
 
-  @@map("notes")
+model Component {
+  id        String        @id @default(uuid()) @db.Char(36)
+  name      String        @db.VarChar(255)
+  type      ComponentType @default(NOTE)
+  data      Json          @default("{}")
+  pin_up    Boolean       @default(false)
+  position  Int           @default(0)
+  color     String        @default("#ffffff")
+  status    String        @default("active")
+  favorite  Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  vaultId String @map("id_vault")
+  vault   Vault  @relation(fields: [vaultId], references: [id_vault], onDelete: Cascade)
+
+  attachments Attachment[]
+  tags        ComponentTag[]
+
+  @@map("components")
+}
+
+model Attachment {
+  id          String   @id @default(uuid()) @db.Char(36)
+  type        String   @db.VarChar(50)
+  url         String   @db.Text
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  componentId String    @map("component_id")
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
 }
 
 model Tag {
-  id     String @id @default(uuid())
-  name   String @unique
-  userId String @map("id_user")
-  user   User   @relation(fields: [userId], references: [id_user])
-  notes  NoteTag[]
+  id_tag    String   @id @default(uuid())
+  tagname   String
+  color     String   @default("#6366f1")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  userId String @map("id_user")
+  user   User   @relation(fields: [userId], references: [id_user])
+
+  components ComponentTag[]
+
+  @@unique([tagname, userId])
   @@map("tags")
 }
 
-model NoteTag {
-  noteId String @map("note_id")
-  tagId  String @map("tag_id")
-  note   Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
-  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+model ComponentTag {
+  componentId String    @map("id_component")
+  tagId       String    @map("id_tag")
 
-  @@id([noteId, tagId])
-  @@map("notes_tags")
+  component Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  tag       Tag       @relation(fields: [tagId], references: [id_tag], onDelete: Cascade)
+
+  @@id([componentId, tagId])
+  @@map("components_tags")
 }

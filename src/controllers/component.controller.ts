@@ -68,6 +68,12 @@ export async function toggleComponentTag(req: Request, res: Response) {
     return
   }
 
+  const tag = await prisma.tag.findFirst({ where: { id_tag: tagId, userId: req.userId } })
+  if (!tag) {
+    res.status(404).json({ error: 'Tag not found', details: null })
+    return
+  }
+
   const compTagFilter = { componentId_tagId: { componentId, tagId } }
   const existing = await prisma.componentTag.findUnique({ where: compTagFilter })
   if (existing) {

@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express'
+import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 
 export async function getTags(req: Request, res: Response) {
@@ -9,8 +10,16 @@ export async function getTags(req: Request, res: Response) {
 
 export async function createTag(req: Request, res: Response) {
   const data = { ...(req.body as { tagname: string; color?: string }), userId: req.userId! }
-  const tag = await prisma.tag.create({ data })
-  res.status(201).json(tag)
+  try {
+    const tag = await prisma.tag.create({ data })
+    res.status(201).json(tag)
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      res.status(409).json({ error: 'Tag name already exists', details: null })
+      return
+    }
+    throw err
+  }
 }
 
 export async function updateTag(req: Request, res: Response) {
